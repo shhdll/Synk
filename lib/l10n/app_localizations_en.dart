@@ -3606,6 +3606,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alreadyOpened => 'You\'ve already opened this';
 
   @override
+  String get viewOnceExpired => 'This has expired';
+
+  @override
   String get addCaption => 'Add a caption…';
 
   @override

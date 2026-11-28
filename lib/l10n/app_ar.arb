@@ -1056,6 +1056,7 @@
   "viewOnceHint": "يقدرون يفتحونها مرة وحدة بس",
   "opened": "تم الفتح",
   "alreadyOpened": "فتحتها من قبل",
+  "viewOnceExpired": "انتهت صلاحيتها",
   "addCaption": "أضف تعليق…",
   "typing": "يكتب…",
   "personTyping": "{name} يكتب…",

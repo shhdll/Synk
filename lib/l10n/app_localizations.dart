@@ -6331,6 +6331,12 @@ abstract class AppLocalizations {
   /// **'You\'ve already opened this'**
   String get alreadyOpened;
 
+  /// No description provided for @viewOnceExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This has expired'**
+  String get viewOnceExpired;
+
   /// No description provided for @addCaption.
   ///
   /// In en, this message translates to:

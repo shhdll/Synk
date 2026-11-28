@@ -512,11 +512,13 @@ class VoicePlayback extends ChangeNotifier {
     notifyListeners();
     try {
       final path = message.audioPath!;
-      final link = _links[path] ?? await model.voiceLink(path);
+      final link = _links[path] ??
+          await model.voiceLink(path, viewOnce: message.viewOnce);
       if (link == null || _messageId != message.id) {
         throw StateError('no link');
       }
-      _links[path] = link;
+      // A view-once one is fetched fresh each time, and only while open.
+      if (!message.viewOnce) _links[path] = link;
       final length = await player.setUrl(link);
       if (length != null) _duration = length;
       await player.setSpeed(_speed);
