@@ -1265,6 +1265,7 @@
   "noSurpriseFiltered": "ما فيه شي يناسب الفلتر، جرب تغيره",
   "changeFilter": "غير الفلتر",
   "surpriseWhen": "متى",
+  "surpriseNext7Days": "خلال 7 أيام",
   "surpriseWhere": "وين",
   "surpriseMeHint": "محتار؟ خلنا نختار لك نشاط",
   "addedToCalendar": "تمت الإضافة إلى تقويمك",

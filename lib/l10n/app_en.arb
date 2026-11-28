@@ -1732,6 +1732,7 @@
   "noSurpriseFiltered": "Nothing fits your filter. Try changing it.",
   "changeFilter": "Change filter",
   "surpriseWhen": "When",
+  "surpriseNext7Days": "Next 7 days",
   "surpriseWhere": "Where",
   "surpriseMeHint": "Can't decide? Let us pick a plan for you",
   "addedToCalendar": "Added to your calendar",

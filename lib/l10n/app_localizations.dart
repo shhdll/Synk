@@ -7585,6 +7585,12 @@ abstract class AppLocalizations {
   /// **'When'**
   String get surpriseWhen;
 
+  /// No description provided for @surpriseNext7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Next 7 days'**
+  String get surpriseNext7Days;
+
   /// No description provided for @surpriseWhere.
   ///
   /// In en, this message translates to:

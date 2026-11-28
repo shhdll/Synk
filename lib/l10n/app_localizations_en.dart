@@ -4362,6 +4362,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get surpriseWhen => 'When';
 
   @override
+  String get surpriseNext7Days => 'Next 7 days';
+
+  @override
   String get surpriseWhere => 'Where';
 
   @override
