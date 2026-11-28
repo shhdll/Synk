@@ -31,6 +31,20 @@ import UIKit
         result(Self.takeShared())
       }
     }
+    // Hides the screen from screenshots, recordings and the app switcher
+    // while a view-once photo is showing (lib/utils/screen_shield.dart).
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SynkScreenShield") {
+      let channel = FlutterMethodChannel(
+        name: "synk/screen_shield", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { call, result in
+        guard call.method == "set", let on = call.arguments as? Bool else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        ScreenShield.set(on)
+        result(nil)
+      }
+    }
     // Adds an activity to the iPhone's calendar (lib/utils/add_to_calendar.dart).
     // Shows Apple's event editor on the scene's window and says whether
     // the user saved it.
@@ -119,6 +133,83 @@ import UIKit
       found.append("group.\(id)")
     }
     return found
+  }
+}
+
+// iOS doesn't let apps block screenshots, but it leaves out what a secure
+// text field draws. So the app's window is drawn inside one: while it's
+// secure, screenshots and recordings come out black. A black cover also
+// hides it in the app switcher.
+enum ScreenShield {
+  private static var field: UITextField?
+  private static var cover: UIView?
+  private static var on = false
+  private static var watching = false
+
+  static func set(_ on: Bool) {
+    DispatchQueue.main.async {
+      self.on = on
+      guard let window = keyWindow() else { return }
+      if field == nil { wrap(window) }
+      field?.isSecureTextEntry = on
+      if !on { hideCover() }
+      watch()
+    }
+  }
+
+  // Once: puts the window's layer inside a (not yet secure) text field's.
+  private static func wrap(_ window: UIWindow) {
+    let field = UITextField()
+    field.isUserInteractionEnabled = false
+    field.translatesAutoresizingMaskIntoConstraints = false
+    window.addSubview(field)
+    field.centerXAnchor.constraint(equalTo: window.centerXAnchor).isActive = true
+    field.centerYAnchor.constraint(equalTo: window.centerYAnchor).isActive = true
+    window.layer.superlayer?.addSublayer(field.layer)
+    // The layer a secure field hides moved in iOS 17.
+    if #available(iOS 17.0, *) {
+      field.layer.sublayers?.last?.addSublayer(window.layer)
+    } else {
+      field.layer.sublayers?.first?.addSublayer(window.layer)
+    }
+    self.field = field
+  }
+
+  private static func watch() {
+    guard !watching else { return }
+    watching = true
+    let center = NotificationCenter.default
+    center.addObserver(
+      forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
+    ) { _ in
+      if on { showCover() }
+    }
+    center.addObserver(
+      forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+    ) { _ in
+      hideCover()
+    }
+  }
+
+  private static func showCover() {
+    guard cover == nil, let window = keyWindow() else { return }
+    let view = UIView(frame: window.bounds)
+    view.backgroundColor = .black
+    view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    window.addSubview(view)
+    cover = view
+  }
+
+  private static func hideCover() {
+    cover?.removeFromSuperview()
+    cover = nil
+  }
+
+  private static func keyWindow() -> UIWindow? {
+    let windows = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap { $0.windows }
+    return windows.first { $0.isKeyWindow } ?? windows.first
   }
 }
 

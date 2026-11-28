@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.provider.CalendarContract
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -28,6 +29,25 @@ class MainActivity : FlutterActivity() {
                 result.notImplemented()
             }
         }
+
+        // No screenshots, screen recordings or recent-apps preview while a
+        // view-once photo is showing (lib/utils/screen_shield.dart).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "synk/screen_shield")
+            .setMethodCallHandler { call, result ->
+                val on = call.arguments as? Boolean
+                if (call.method != "set" || on == null) {
+                    result.notImplemented()
+                } else {
+                    runOnUiThread {
+                        if (on) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        }
+                        result.success(null)
+                    }
+                }
+            }
 
         // Adds an activity to the phone's calendar (lib/utils/add_to_calendar.dart),
         // then checks the calendar to tell whether the user saved it.
