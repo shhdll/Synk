@@ -20,6 +20,7 @@ import '../../utils/custom_widgets/synk_dialog.dart';
 import '../../utils/custom_widgets/synk_feedback.dart';
 import '../../utils/emoji_only.dart';
 import '../../utils/maps_launcher.dart';
+import '../../utils/screen_shield.dart';
 import '../../utils/text_direction.dart';
 import '../create_activity/location_search_sheet.dart';
 import 'activity_notification_route.dart';
@@ -244,6 +245,8 @@ class _ChatRoomViewState extends State<ChatRoomView> {
     _composerTick.dispose();
     unawaited(_recorder.dispose());
     unawaited(VoicePlayback.instance.stop());
+    // View-once voice messages opened this visit are done with.
+    _openedNow.forEach(_closeViewOnce);
     unawaited(_chats.markRead(widget.chat.id));
     _input.dispose();
     _inputFocus.dispose();
@@ -1105,9 +1108,11 @@ class _ChatRoomViewState extends State<ChatRoomView> {
       setState(() => _openingViewOnce = null);
       SynkFeedback.showToast(
         context,
-        title: result == 'already_opened'
-            ? context.l10n.alreadyOpened
-            : context.l10n.somethingWentWrongPleaseTryAgain,
+        title: switch (result) {
+          'already_opened' => context.l10n.alreadyOpened,
+          'expired' => context.l10n.viewOnceExpired,
+          _ => context.l10n.somethingWentWrongPleaseTryAgain,
+        },
         success: false,
       );
       return;
@@ -1135,13 +1140,17 @@ class _ChatRoomViewState extends State<ChatRoomView> {
 
     String? link;
     try {
-      link = (await _model.photoLinks([message.imagePath!]))[message.imagePath];
+      link = (await _model.photoLinks(
+        [message.imagePath!],
+        viewOnce: true,
+      ))[message.imagePath];
     } catch (error) {
       debugPrint('SYNK: view-once photo failed to load: $error');
     }
     if (!mounted) return;
     setState(() => _openingViewOnce = null);
     if (link == null) {
+      // Not closed: they can try again for a few minutes.
       SynkFeedback.showToast(
         context,
         title: context.l10n.somethingWentWrongPleaseTryAgain,
@@ -1149,8 +1158,30 @@ class _ChatRoomViewState extends State<ChatRoomView> {
       );
       return;
     }
-    await _showPhoto(context, link, caption: caption);
+
+    // No screenshots or screen recordings while it's showing, and it's
+    // gone from the app switcher's snapshot too.
+    await setScreenShield(true);
+    try {
+      if (!mounted) return;
+      await _showPhoto(context, link, caption: caption);
+    } finally {
+      await setScreenShield(false);
+      // Out of memory, and done with for good.
+      unawaited(NetworkImage(link).evict());
+      _closeViewOnce(message.id);
+    }
     if (mounted) setState(() {});
+  }
+
+  // Done with a view-once message: it can't be opened again, and it's
+  // deleted once everyone it was sent to is done with it.
+  void _closeViewOnce(String messageId) {
+    unawaited(
+      _model.closeViewOnce(messageId).catchError((Object error) {
+        debugPrint('SYNK: closing view-once message failed: $error');
+      }),
+    );
   }
 
   // Sends one of: text, a photo, an activity or a place. True when sent.

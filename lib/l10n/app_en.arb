@@ -1465,6 +1465,7 @@
   "viewOnceHint": "They can open it only once",
   "opened": "Opened",
   "alreadyOpened": "You've already opened this",
+  "viewOnceExpired": "This has expired",
   "addCaption": "Add a caption…",
   "typing": "typing…",
   "personTyping": "{name} is typing…",

@@ -462,6 +462,10 @@ class ChatModel {
   // How long a photo's link works; the chat asks for new ones when reopened.
   static const _photoLinkSeconds = 60 * 60;
 
+  // A view-once one's: just long enough to load and play it (voice messages
+  // are at most two minutes), so a link can't be reused later.
+  static const _viewOnceLinkSeconds = 5 * 60;
+
   final ImagePicker _picker = ImagePicker();
   final Random _random = Random();
 
@@ -669,11 +673,18 @@ class ChatModel {
   }
 
   // Temporary links for photos, keyed by path. Missing photos are left out.
-  Future<Map<String, String>> photoLinks(List<String> paths) async {
+  // [viewOnce] links don't last.
+  Future<Map<String, String>> photoLinks(
+    List<String> paths, {
+    bool viewOnce = false,
+  }) async {
     if (paths.isEmpty) return const {};
     final results = await _supabase.storage
         .from(photoBucket)
-        .createSignedUrlsResult(paths, _photoLinkSeconds);
+        .createSignedUrlsResult(
+          paths,
+          viewOnce ? _viewOnceLinkSeconds : _photoLinkSeconds,
+        );
     return {
       for (final result in results)
         if (result is SignedUrlSuccess) result.path: result.signedUrl,
@@ -735,10 +746,14 @@ class ChatModel {
   }
 
   // A temporary link for a voice message, or null when it's missing.
-  Future<String?> voiceLink(String path) async {
+  // [viewOnce] links don't last.
+  Future<String?> voiceLink(String path, {bool viewOnce = false}) async {
     final results = await _supabase.storage
         .from(voiceBucket)
-        .createSignedUrlsResult([path], _photoLinkSeconds);
+        .createSignedUrlsResult(
+          [path],
+          viewOnce ? _viewOnceLinkSeconds : _photoLinkSeconds,
+        );
     for (final result in results) {
       if (result is SignedUrlSuccess) return result.signedUrl;
     }
@@ -827,7 +842,8 @@ class ChatModel {
   }
 
   // Opens a view-once message: 'opened' (its file can be fetched for a few
-  // minutes), 'already_opened' or 'not_found', and its caption once opened.
+  // minutes), 'already_opened', 'expired' (its file was deleted before you
+  // opened it) or 'not_found', and its caption once opened.
   Future<({String result, String caption})> openViewOnce(
     String messageId,
   ) async {
@@ -839,6 +855,16 @@ class ChatModel {
     return (
       result: response['result'] as String? ?? '',
       caption: response['caption'] as String? ?? '',
+    );
+  }
+
+  // Done with a view-once message I opened: it can't be fetched again, and
+  // it's deleted from storage once everyone it was sent to is done with it
+  // (supabase/migrations/20261128100000_clear_view_once_files.sql).
+  Future<void> closeViewOnce(String messageId) async {
+    await _supabase.rpc(
+      'close_chat_view_once',
+      params: {'target_message_id': messageId},
     );
   }
 

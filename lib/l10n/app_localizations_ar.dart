@@ -3539,6 +3539,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get alreadyOpened => 'فتحتها من قبل';
 
   @override
+  String get viewOnceExpired => 'انتهت صلاحيتها';
+
+  @override
   String get addCaption => 'أضف تعليق…';
 
   @override
