@@ -4399,6 +4399,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get surpriseWhen => 'متى';
 
   @override
+  String get surpriseNext7Days => 'خلال 7 أيام';
+
+  @override
   String get surpriseWhere => 'وين';
 
   @override

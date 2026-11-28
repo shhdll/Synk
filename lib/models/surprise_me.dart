@@ -4,7 +4,7 @@ import 'activity_model.dart';
 import 'top_picks.dart';
 
 // When the user wants to go, in Surprise Me's filter.
-enum SurpriseTime { any, today, thisWeek }
+enum SurpriseTime { any, today, next7Days }
 
 // Indoors, outdoors or either, in Surprise Me's filter.
 enum SurpriseSetting { any, indoor, outdoor }
@@ -35,9 +35,10 @@ class SurpriseFilter {
       SurpriseTime.today =>
         !start.isBefore(today) &&
             start.isBefore(today.add(const Duration(days: 1))),
-      // Weeks run Sunday to Saturday, as for the streak.
-      SurpriseTime.thisWeek => start.isBefore(
-        today.add(Duration(days: 7 - today.weekday % 7)),
+      // Today and the six days after it, so it never shrinks to just
+      // today the way a Sunday-to-Saturday week does on a Saturday.
+      SurpriseTime.next7Days => start.isBefore(
+        today.add(const Duration(days: 7)),
       ),
     };
     final fitsSetting = switch (setting) {

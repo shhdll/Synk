@@ -144,36 +144,38 @@ void main() {
       );
     });
 
-    test('this week ends on Saturday night', () {
-      const filter = SurpriseFilter(time: SurpriseTime.thisWeek);
+    test('next 7 days runs through the sixth day after today', () {
+      const filter = SurpriseFilter(time: SurpriseTime.next7Days);
+      // now is Wednesday 25 Nov, so the window ends Tuesday 1 Dec at night.
       expect(
-        filter.matches(
-          activity('sat', at: DateTime(2026, 11, 28, 23, 30)),
-          now,
-        ),
+        filter.matches(activity('tue', at: DateTime(2026, 12, 1, 23, 30)), now),
         isTrue,
       );
       expect(
-        filter.matches(activity('sun', at: DateTime(2026, 11, 29, 9)), now),
+        filter.matches(activity('wed', at: DateTime(2026, 12, 2, 9)), now),
         isFalse,
       );
     });
 
-    test('this week on a Saturday is just that day', () {
-      const filter = SurpriseFilter(time: SurpriseTime.thisWeek);
+    test('next 7 days on a Saturday still reaches into next week', () {
+      const filter = SurpriseFilter(time: SurpriseTime.next7Days);
       final saturday = DateTime(2026, 11, 28, 10);
-      expect(
-        filter.matches(
-          activity('sat', at: DateTime(2026, 11, 28, 20)),
-          saturday,
-        ),
-        isTrue,
-      );
       expect(
         filter.matches(
           activity('sun', at: DateTime(2026, 11, 29, 8)),
           saturday,
         ),
+        isTrue,
+      );
+      expect(
+        filter.matches(
+          activity('fri', at: DateTime(2026, 12, 4, 20)),
+          saturday,
+        ),
+        isTrue,
+      );
+      expect(
+        filter.matches(activity('sat', at: DateTime(2026, 12, 5, 9)), saturday),
         isFalse,
       );
     });

@@ -681,7 +681,7 @@ class _SurpriseFilterSheetState extends State<_SurpriseFilterSheet> {
               [
                 (SurpriseTime.any, l.any),
                 (SurpriseTime.today, l.today),
-                (SurpriseTime.thisWeek, l.thisWeek),
+                (SurpriseTime.next7Days, l.surpriseNext7Days),
               ],
               _filter.time,
               (v) => _filter = _filter.copyWith(time: v),
