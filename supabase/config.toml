@@ -40,6 +40,11 @@ enabled = true
 # Checks Telegram's secret token header itself.
 verify_jwt = false
 
+[functions.clear-view-once]
+enabled = true
+# Called by the clear-view-once-files cron job; checks the webhook secret itself.
+verify_jwt = false
+
 [functions.save-activity]
 enabled = true
 # Creates and edits activities after checking their content with OpenAI.
