@@ -51,8 +51,9 @@ bots, and saves the row through `public.site_collect`
 (`20261130100000_site_analytics.sql`). IP addresses are never stored. The
 numbers are on the **Website** and **Visits** pages of the admin dashboard.
 
-- Set `SUPABASE_SERVICE_ROLE_KEY` in the Vercel project (Settings →
-  Environment Variables, Production). Without it beacons are dropped.
+- It saves with the public key from `config.js`; `site_collect` can only
+  add analytics rows. Setting `SUPABASE_SERVICE_ROLE_KEY` in Vercel is
+  optional.
 - Only `synk.cc` and `www.synk.cc` are counted, so previews and localhost
   aren't.
 - Open `https://synk.cc/?notrack=1` on your own devices to stop counting
