@@ -41,6 +41,25 @@ insert into private.admins (user_id)
 select id from auth.users where email = 'someone@example.com';
 ```
 
+## Visitor analytics
+
+Every public page loads `track.js`, which sends page views, time on page,
+scroll depth and clicks (APK/IPA downloads, links out, email) to
+`api/collect.js`. That Vercel function adds the country and city from
+Vercel's geo headers, reads the device and browser from the user agent, drops
+bots, and saves the row through `public.site_collect`
+(`20261130100000_site_analytics.sql`). IP addresses are never stored. The
+numbers are on the **Website** and **Visits** pages of the admin dashboard.
+
+- Set `SUPABASE_SERVICE_ROLE_KEY` in the Vercel project (Settings →
+  Environment Variables, Production). Without it beacons are dropped.
+- Only `synk.cc` and `www.synk.cc` are counted, so previews and localhost
+  aren't.
+- Open `https://synk.cc/?notrack=1` on your own devices to stop counting
+  them, `?notrack=0` to undo.
+- Add `?utm_source=…&utm_medium=…&utm_campaign=…` (or `?ref=…`) to links you
+  share to see them under Campaigns / Where they came from.
+
 ## Deploy
 
 Serve this folder as the root of `https://synk.cc` (Netlify, Cloudflare Pages,
