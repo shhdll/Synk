@@ -867,12 +867,14 @@ td.right {
   color: var(--warn);
 }
 
-.pill.reviewing {
+.pill.reviewing,
+.pill.new {
   background: var(--info-soft);
   color: var(--info);
 }
 
 .pill.replied,
+.pill.download,
 .pill.sent,
 .pill.ok {
   background: var(--accent-soft);
@@ -1063,6 +1065,11 @@ td.right {
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
+}
+
+/* Ranked lists on the Website page have longer labels (paths, sites). */
+.cat-list.rank .cat-row {
+  grid-template-columns: minmax(0, 1.4fr) 1fr 48px;
 }
 
 /* ---- Detail drawer ---- */

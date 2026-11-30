@@ -15,6 +15,8 @@
 
   var SECTIONS = [
     { key: "overview", label: "Overview" },
+    { key: "website", label: "Website" },
+    { key: "visits", label: "Visits" },
     { key: "support", label: "Support" },
     { key: "reports", label: "Reports" },
     { key: "users", label: "Users" },
@@ -63,6 +65,15 @@
     "admin.approve": "Approved admin request",
     "admin.decline": "Declined admin request",
     "admin.remove": "Removed admin",
+  };
+
+  var SITE_EVENTS = {
+    download_apk: "Downloaded APK",
+    download_ipa: "Downloaded IPA",
+    outbound: "Clicked a link out",
+    email: "Clicked the email",
+    theme: "Switched theme",
+    language: "Switched language",
   };
 
   var TAKEN = {
@@ -918,7 +929,10 @@
       h("div", { class: "note" }, note));
   }
 
-  function chartPanel(titleText, daily, key, period, weekly) {
+  // opts.fmt labels each bar (days by default), opts.column names it in the table.
+  function chartPanel(titleText, daily, key, period, weekly, opts) {
+    opts = opts || {};
+    var fmt = opts.fmt || fmtDay;
     var total = daily.reduce(function (sum, d) { return sum + d[key]; }, 0);
     var holder = h("div", { class: "chart" });
     var showingTable = false;
@@ -937,19 +951,19 @@
       if (showingTable) {
         holder.appendChild(h("div", { class: "table-wrap", style: "max-height:220px;overflow-y:auto" },
           h("table", null,
-            h("thead", null, h("tr", null, h("th", null, weekly ? "Week of" : "Day"), h("th", { class: "num" }, titleText))),
-            h("tbody", null, daily.slice().reverse().map(function (d) {
-              return h("tr", null, h("td", null, fmtDay(d.day)), h("td", { class: "num" }, num(d[key])));
+            h("thead", null, h("tr", null, h("th", null, opts.column || (weekly ? "Week of" : "Day")), h("th", { class: "num" }, titleText))),
+            h("tbody", null, (opts.fmt ? daily : daily.slice().reverse()).map(function (d) {
+              return h("tr", null, h("td", null, fmt(d.day)), h("td", { class: "num" }, num(d[key])));
             })))));
         return;
       }
-      columnChart(holder, daily, key, titleText, weekly);
+      columnChart(holder, daily, key, titleText, weekly, fmt);
     }
 
     var panel = h("div", { class: "panel" },
       h("div", { class: "panel-head" },
         h("h2", null, titleText),
-        h("span", { class: "total" }, num(total) + " " + period + " · ", toggle)),
+        h("span", { class: "total" }, (opts.hideTotal ? period : num(total) + " " + period) + " · ", toggle)),
       holder);
     requestAnimationFrame(draw);
     return panel;
@@ -965,7 +979,8 @@
     return 10 * step;
   }
 
-  function columnChart(holder, daily, key, label, weekly) {
+  function columnChart(holder, daily, key, label, weekly, fmt) {
+    fmt = fmt || fmtDay;
     var NS = "http://www.w3.org/2000/svg";
     var width = holder.clientWidth || 500;
     var height = 180;
@@ -1014,7 +1029,7 @@
       }
       g.addEventListener("mouseenter", function () {
         clear(tip);
-        append(tip, [(weekly ? "Week of " : "") + fmtDay(d.day) + "  ", h("b", null, num(value))]);
+        append(tip, [(weekly ? "Week of " : "") + fmt(d.day) + "  ", h("b", null, num(value))]);
         tip.style.left = (x + barW / 2) + "px";
         tip.style.top = (top + innerH - barH) + "px";
         tip.hidden = false;
@@ -1034,11 +1049,239 @@
         y: height - 6,
         "text-anchor": n === 0 ? "start" : n === 2 ? "end" : "middle",
       });
-      t.textContent = fmtDay(daily[i].day);
+      t.textContent = fmt(daily[i].day);
       svg.appendChild(t);
     });
 
     append(holder, [svg, tip]);
+  }
+
+  // ---- Website ----------------------------------------------------------------------
+
+  var regionNames = null;
+  try { regionNames = new Intl.DisplayNames(["en"], { type: "region" }); } catch (e) { /* old browser */ }
+
+  function countryName(code) {
+    if (!code || code === "??") return "Unknown";
+    try { return (regionNames && regionNames.of(code)) || code; } catch (e) { return code; }
+  }
+
+  function flag(code) {
+    if (!code || !/^[A-Z]{2}$/.test(code)) return "";
+    return String.fromCodePoint(code.charCodeAt(0) + 127397, code.charCodeAt(1) + 127397) + " ";
+  }
+
+  function fmtDuration(ms) {
+    var sec = Math.round((ms || 0) / 1000);
+    if (sec < 60) return sec + "s";
+    var min = Math.floor(sec / 60);
+    if (min < 60) return min + "m " + (sec % 60) + "s";
+    return Math.floor(min / 60) + "h " + (min % 60) + "m";
+  }
+
+  function fmtHour(hour) {
+    return String(hour).padStart(2, "0") + ":00";
+  }
+
+  var LANGUAGES = { ar: "Arabic", en: "English", fr: "French", es: "Spanish", de: "German", ur: "Urdu", hi: "Hindi", tr: "Turkish" };
+
+  function rankPanel(titleText, items, note, label) {
+    var max = Math.max.apply(null, items.map(function (c) { return c.count; }).concat([1]));
+    return h("div", { class: "panel" },
+      h("div", { class: "panel-head" }, h("h2", null, titleText), h("span", { class: "total" }, note)),
+      items.length
+        ? h("div", { class: "cat-list rank" }, items.map(function (c) {
+          var text = label ? label(c) : c.label;
+          return h("div", { class: "cat-row" },
+            h("div", { class: "clip", title: text }, text),
+            h("div", { class: "track" }, h("div", { class: "fill", style: "width:" + Math.max(2, (c.count / max) * 100) + "%" })),
+            h("div", { class: "n" }, num(c.count)));
+        }))
+        : h("div", { class: "empty-line" }, "Nothing yet."));
+  }
+
+  function renderWebsite(params) {
+    var choice = ["1", "7", "90", "all"].indexOf(params.days) >= 0 ? params.days : "30";
+    var days = choice === "all" ? null : Number(choice);
+    var page = clear(shell.page);
+    page.appendChild(h("div", { class: "page-head" },
+      h("h1", null, "Website"),
+      tabs("days", [
+        { value: "1", label: "Today" },
+        { value: "7", label: "7 days" },
+        { value: "30", label: "30 days" },
+        { value: "90", label: "90 days" },
+        { value: "all", label: "All time" },
+      ], choice)));
+    var body = h("div");
+    page.appendChild(body);
+
+    async function load() {
+      clear(body).appendChild(stateBox("Loading"));
+      var s;
+      try {
+        s = await rpc("admin_site_stats", { p_days: days });
+      } catch (e) {
+        clear(body).appendChild(stateBox("Couldn't load the numbers", e.message, load));
+        return;
+      }
+      var period = days === 1 ? "today" : days ? "last " + days + " days" : "all time";
+      var weekly = s.bucket === "week";
+      var returning = s.visitors - s.new_visitors;
+      clear(body);
+
+      if (!s.pageviews && !days) {
+        body.appendChild(stateBox("No visits yet",
+          "Visits show up here once track.js is live on synk.cc and SUPABASE_SERVICE_ROLE_KEY is set in Vercel."));
+        return;
+      }
+
+      body.appendChild(h("div", { class: "stats" },
+        stat("Live now", s.live, "on the site in the last 5 minutes"),
+        stat("Visitors", s.visitors, num(s.today) + " today"),
+        stat("Visits", s.visits, num(s.views_per_visit || 0) + " pages per visit", "#/visits"),
+        stat("Page views", s.pageviews, period),
+        stat("New visitors", s.new_visitors, num(Math.max(returning, 0)) + " came back"),
+        h("div", { class: "stat" },
+          h("div", { class: "label" }, "Avg visit"),
+          h("div", { class: "value" }, fmtDuration(s.avg_visit_ms)),
+          h("div", { class: "note" }, "time with the page open")),
+        h("div", { class: "stat" },
+          h("div", { class: "label" }, "Bounce rate"),
+          h("div", { class: "value" }, s.bounce_rate === null ? "–" : s.bounce_rate + "%"),
+          h("div", { class: "note" }, "left after one page")),
+        stat("Downloads", s.downloads, "APK and IPA clicks", "#/visits?filter=downloads")));
+
+      if (days !== 1) {
+        body.appendChild(h("div", { class: "charts" },
+          chartPanel("Visitors", s.daily, "visitors", period, weekly),
+          chartPanel("Page views", s.daily, "pageviews", period, weekly)));
+      }
+      body.appendChild(h("div", { class: "charts" },
+        days !== 1 ? chartPanel("Downloads", s.daily, "downloads", period, weekly) : null,
+        chartPanel("Page views by hour", s.hours.map(function (x) { return { day: x.hour, count: x.count }; }),
+          "count", "Riyadh time", false, { fmt: fmtHour, column: "Hour", hideTotal: true })));
+
+      var who = "visitors";
+      var visits = "visits";
+      body.appendChild(h("div", { class: "charts" },
+        rankPanel("Pages", s.pages, "views"),
+        rankPanel("Landing pages", s.entry_pages, "first page of a visit"),
+        rankPanel("Where they came from", s.referrers, visits),
+        rankPanel("Campaigns", s.campaigns, "utm_source / medium / campaign"),
+        rankPanel("Countries", s.countries, who, function (c) { return flag(c.label) + countryName(c.label); }),
+        rankPanel("Cities", s.cities, who, function (c) { return flag(c.country) + c.label; }),
+        rankPanel("Devices", s.devices, who),
+        rankPanel("Operating systems", s.systems, who),
+        rankPanel("Browsers", s.browsers, who),
+        rankPanel("Languages", s.languages, who, function (c) { return LANGUAGES[c.label] || c.label; }),
+        rankPanel("Clicks", s.events, "times", function (c) { return SITE_EVENTS[c.label] || c.label; }),
+        rankPanel("Links clicked", s.links, "times")));
+
+      body.appendChild(h("p", { class: "sub" },
+        "Open synk.cc/?notrack=1 on your own devices so the team isn't counted. ",
+        h("a", { href: "#/visits" }, "See every visit")));
+    }
+
+    current.reload = load;
+    load();
+  }
+
+  function visitSource(r) {
+    if (r.utm_source) return r.utm_source + (r.referrer_host && r.referrer_host !== r.utm_source ? " · " + r.referrer_host : "");
+    return r.referrer_host || "Direct";
+  }
+
+  function renderVisits(params) {
+    var filter = ["new", "returning", "downloads"].indexOf(params.filter) >= 0 ? params.filter : "all";
+    listPage({
+      title: "Visits",
+      filters: [
+        tabs("filter", [
+          { value: "all", label: "All" },
+          { value: "new", label: "New visitors" },
+          { value: "returning", label: "Returning" },
+          { value: "downloads", label: "Downloaded" },
+        ], filter),
+      ],
+      fetch: function (offset) {
+        return rpc("admin_site_visits", { p_limit: PAGE_SIZE, p_offset: offset, p_filter: filter });
+      },
+      rowKey: function (row) { return row.session_id; },
+      emptyText: filter === "all" ? "No visits yet" : "No visits here",
+      columns: [
+        { label: "When", cls: "nowrap", render: function (r) { return fmtDateTime(r.started_at); } },
+        { label: "Where", render: function (r) {
+          return [h("div", null, flag(r.country) + (r.city || countryName(r.country))),
+            r.city ? h("div", { class: "sub" }, countryName(r.country)) : null];
+        } },
+        { label: "Device", render: function (r) {
+          return [h("div", null, [r.device, r.os].filter(Boolean).join(" · ")), h("div", { class: "sub" }, r.browser || "")];
+        } },
+        { label: "From", render: function (r) { return h("div", { class: "clip" }, visitSource(r)); } },
+        { label: "Pages", render: function (r) {
+          return [h("div", null, num(r.views) + (r.views === 1 ? " page" : " pages")),
+            h("div", { class: "sub clip" }, r.entry_path + (r.views > 1 && r.exit_path !== r.entry_path ? " → " + r.exit_path : ""))];
+        } },
+        { label: "Time", cls: "nowrap", render: function (r) { return fmtDuration(r.duration_ms); } },
+        { label: "Visitor", cls: "nowrap", render: function (r) {
+          var out = [r.is_new_visitor ? pill("new", "New") : pill("returning", "Returning")];
+          if (r.events.indexOf("download_apk") >= 0 || r.events.indexOf("download_ipa") >= 0) out.push(" ", pill("download", "Downloaded"));
+          return out;
+        } },
+      ],
+    });
+  }
+
+  async function visitDetail(id, view) {
+    var d = await rpc("admin_site_visit", { p_session_id: id });
+    if (view.stale()) return;
+    var first = d.views[0] || {};
+    var place = [first.city, first.region, countryName(first.country)].filter(Boolean).join(", ");
+    view.title(flag(first.country) + "Visit from " + (first.city || countryName(first.country)));
+    view.sub(fmtDateTime(first.created_at));
+    view.badge(d.visitor_visits > 1 ? pill("returning", "Visit " + num(d.visitor_visits)) : pill("new", "First visit"));
+
+    var total = d.views.reduce(function (sum, v) { return sum + (v.duration_ms || 0); }, 0);
+
+    view.body([
+      section("Visit", kv([
+        ["Where", place],
+        ["Came from", first.referrer_host ? first.referrer_host + (first.referrer_path || "") : "Direct"],
+        ["Campaign", [first.utm_source, first.utm_medium, first.utm_campaign].filter(Boolean).join(" / ")],
+        ["Time on site", fmtDuration(total)],
+        ["Pages", num(d.views.length)],
+      ])),
+      section("Device", kv([
+        ["Device", first.device],
+        ["System", first.os],
+        ["Browser", first.browser],
+        ["Screen", first.screen],
+        ["Language", first.language],
+        ["Time zone", first.timezone],
+      ])),
+      section("Visitor", kv([
+        ["First seen", fmtDateTime(d.visitor_first_seen)],
+        ["Visits", num(d.visitor_visits)],
+        ["ID", h("code", null, d.visitor_id)],
+      ])),
+      section("Pages", list(d.views, "No pages", function (v) {
+        return [
+          h("div", { class: "grow" }, h("div", null, v.path), h("div", { class: "sub" }, v.title || "")),
+          h("div", { class: "sub nowrap" },
+            new Date(v.created_at).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }) +
+            (v.duration_ms ? " · " + fmtDuration(v.duration_ms) : "") +
+            (v.scroll_pct ? " · " + v.scroll_pct + "% seen" : "")),
+        ];
+      })),
+      section("Clicks", list(d.events, "No clicks", function (e) {
+        return [
+          h("div", { class: "grow" }, h("div", null, SITE_EVENTS[e.name] || e.name), h("div", { class: "sub" }, e.target || "")),
+          h("div", { class: "sub nowrap" },
+            new Date(e.created_at).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }) + " · " + (e.path || "")),
+        ];
+      })),
+    ]);
   }
 
   // ---- Support ----------------------------------------------------------------------
@@ -1750,6 +1993,8 @@
 
   var PAGES = {
     overview: renderOverview,
+    website: renderWebsite,
+    visits: renderVisits,
     support: renderSupport,
     reports: renderReports,
     users: renderUsers,
@@ -1759,6 +2004,7 @@
   };
 
   var DETAILS = {
+    visits: visitDetail,
     support: ticketDetail,
     reports: reportDetail,
     users: userDetail,
