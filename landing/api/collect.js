@@ -4,10 +4,11 @@
 // public.site_collect (20261130100000_site_analytics.sql). The IP address is
 // never stored.
 //
-// Needs SUPABASE_SERVICE_ROLE_KEY in the Vercel project's environment
-// variables. Without it the beacons are accepted and dropped.
+// Uses the public key from config.js (site_collect can only add analytics
+// rows). SUPABASE_SERVICE_ROLE_KEY in Vercel is used instead when set.
 
 const SUPABASE_URL = "https://mxmdfgmqejnmsotlctht.supabase.co";
+const PUBLIC_KEY = "sb_publishable_qtwiNliLAVcsZtwLbJVxoA_0jUwaVJE";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|embedly|vercel|lighthouse|headless|phantom|puppeteer|playwright|python|curl|wget|httpclient|okhttp|go-http|java\//i;
 const EVENTS = new Set(["download_apk", "download_ipa", "outbound", "email", "theme", "language"]);
@@ -73,9 +74,9 @@ module.exports = async (req, res) => {
     res.end();
   };
 
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || PUBLIC_KEY;
   const ua = String(req.headers["user-agent"] || "");
-  if (!key || !ua || BOT.test(ua)) return done();
+  if (!ua || BOT.test(ua)) return done();
 
   let body = req.body;
   if (typeof body === "string") {
