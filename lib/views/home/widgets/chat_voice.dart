@@ -435,6 +435,10 @@ class VoicePlayback extends ChangeNotifier {
   Duration? _duration;
   double _speed = 1;
 
+  // Runs once when the playing message is done with: it played to the
+  // end, another one started, or playback stopped. For view-once ones.
+  VoidCallback? _onDone;
+
   // Links already fetched, by storage path.
   final Map<String, String> _links = {};
 
@@ -465,6 +469,16 @@ class VoicePlayback extends ChangeNotifier {
       ..add(
         player.playerStateStream.listen((state) {
           if (state.processingState == ProcessingState.completed) {
+            // A view-once one is gone once it's been played through.
+            if (_onDone != null) {
+              _finish();
+              _messageId = null;
+              _playing = false;
+              _position = Duration.zero;
+              unawaited(player.stop());
+              notifyListeners();
+              return;
+            }
             // Back to the start, ready to play again.
             _playing = false;
             _position = Duration.zero;
@@ -482,12 +496,14 @@ class VoicePlayback extends ChangeNotifier {
 
   // Plays or pauses [message]. Starting a new one stops the last. [from]
   // starts it part way through (0 to 1). [onStarted] runs when it first
-  // plays, e.g. to tell the sender it was heard.
+  // plays, e.g. to tell the sender it was heard. [onDone] runs once it's
+  // done with (see [_onDone]).
   Future<bool> toggle(
     ChatModel model,
     ChatMessage message, {
     double? from,
     VoidCallback? onStarted,
+    VoidCallback? onDone,
   }) async {
     final player = _ensurePlayer();
     if (_messageId == message.id && from == null) {
@@ -504,6 +520,7 @@ class VoicePlayback extends ChangeNotifier {
       return true;
     }
 
+    _finish();
     await player.stop();
     _messageId = message.id;
     _position = Duration.zero;
@@ -525,6 +542,7 @@ class VoicePlayback extends ChangeNotifier {
       if (from != null) await seek(message, from);
       _loading = false;
       notifyListeners();
+      _onDone = onDone;
       unawaited(player.play());
       onStarted?.call();
       return true;
@@ -558,8 +576,16 @@ class VoicePlayback extends ChangeNotifier {
     await _player?.setSpeed(next);
   }
 
+  // Runs and forgets the playing message's [_onDone].
+  void _finish() {
+    final done = _onDone;
+    _onDone = null;
+    done?.call();
+  }
+
   // Leaving the chat stops whatever is playing.
   Future<void> stop() async {
+    _finish();
     _messageId = null;
     _playing = false;
     _loading = false;
@@ -580,6 +606,7 @@ class VoiceMessageContent extends StatelessWidget {
     required this.isMine,
     required this.heard,
     this.onStarted,
+    this.onDone,
   });
 
   final ChatModel model;
@@ -592,6 +619,9 @@ class VoiceMessageContent extends StatelessWidget {
   // Runs when it starts playing, e.g. to mark it as heard.
   final VoidCallback? onStarted;
 
+  // A view-once one: runs once it's been played through.
+  final VoidCallback? onDone;
+
   static const double width = 236;
 
   // WhatsApp's blue for "played".
@@ -603,6 +633,7 @@ class VoiceMessageContent extends StatelessWidget {
       message,
       from: from,
       onStarted: onStarted,
+      onDone: onDone,
     );
     if (!ok && context.mounted) {
       SynkFeedback.showToast(

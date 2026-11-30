@@ -149,8 +149,9 @@ class _ChatRoomViewState extends State<ChatRoomView> {
   // The locked recording's ① toggle.
   bool _voiceViewOnce = false;
 
-  // View-once messages opened this visit: a voice one stays playable until
-  // you leave the chat. [_openingViewOnce] is the one being opened now.
+  // View-once voice messages open right now: playable until played through,
+  // another one is played, or you leave the chat, like WhatsApp.
+  // [_openingViewOnce] is the one being opened now.
   final Set<String> _openedNow = {};
   String? _openingViewOnce;
   final VoiceRecorder _recorder = VoiceRecorder();
@@ -244,9 +245,11 @@ class _ChatRoomViewState extends State<ChatRoomView> {
     _typing.dispose();
     _composerTick.dispose();
     unawaited(_recorder.dispose());
-    unawaited(VoicePlayback.instance.stop());
-    // View-once voice messages opened this visit are done with.
+    // View-once voice messages still open are done with. First, so
+    // stopping playback doesn't close them again from inside dispose.
     _openedNow.forEach(_closeViewOnce);
+    _openedNow.clear();
+    unawaited(VoicePlayback.instance.stop());
     unawaited(_chats.markRead(widget.chat.id));
     _input.dispose();
     _inputFocus.dispose();
@@ -1080,7 +1083,7 @@ class _ChatRoomViewState extends State<ChatRoomView> {
   }
 
   // Opens one of theirs: a photo full screen (gone when closed), a voice
-  // message right there in the chat (until you leave it).
+  // message right there in the chat (gone once it's played through).
   Future<void> _openViewOnce(ChatMessage message) async {
     if (_openingViewOnce != null) return;
     setState(() => _openingViewOnce = message.id);
@@ -1127,6 +1130,7 @@ class _ChatRoomViewState extends State<ChatRoomView> {
         _model,
         message,
         onStarted: () => _markPlayed(message),
+        onDone: () => _doneWithViewOnceVoice(message.id),
       );
       if (!ok && mounted) {
         SynkFeedback.showToast(
@@ -1171,6 +1175,13 @@ class _ChatRoomViewState extends State<ChatRoomView> {
       unawaited(NetworkImage(link).evict());
       _closeViewOnce(message.id);
     }
+    if (mounted) setState(() {});
+  }
+
+  // A view-once voice message finished: it turns into "Opened" right away.
+  void _doneWithViewOnceVoice(String messageId) {
+    if (!_openedNow.remove(messageId)) return;
+    _closeViewOnce(messageId);
     if (mounted) setState(() {});
   }
 
@@ -1923,6 +1934,7 @@ class _ChatRoomViewState extends State<ChatRoomView> {
                 me: _me,
                 heard: message.isVoice && _heard(message),
                 onVoiceStarted: () => _markPlayed(message),
+                onViewOnceVoiceDone: () => _doneWithViewOnceVoice(message.id),
                 votes: _extras.votes[message.id] ?? const {},
                 onVote: _canSend ? (picks) => _vote(message, picks) : null,
                 onViewVotes: () => _showVotes(message),
@@ -2741,6 +2753,7 @@ class _MessageBubble extends StatelessWidget {
     required this.me,
     this.heard = false,
     this.onVoiceStarted,
+    this.onViewOnceVoiceDone,
     this.votes = const {},
     this.onVote,
     this.onViewVotes,
@@ -2773,6 +2786,9 @@ class _MessageBubble extends StatelessWidget {
   // Voice messages. Mine: everyone else listened. Theirs: I did.
   final bool heard;
   final VoidCallback? onVoiceStarted;
+
+  // An open view-once voice message has been played through.
+  final VoidCallback? onViewOnceVoiceDone;
 
   // Polls: voter id -> options, and what tapping does. Null [onVote] when
   // the chat no longer takes votes.
@@ -3255,6 +3271,7 @@ class _MessageBubble extends StatelessWidget {
               isMine: isMine,
               heard: heard,
               onStarted: isMine ? null : onVoiceStarted,
+              onDone: message.viewOnce ? onViewOnceVoiceDone : null,
             ),
           if (message.text.isNotEmpty)
             Padding(

@@ -140,8 +140,11 @@ import UIKit
 // text field draws. So the app's window is drawn inside one: while it's
 // secure, screenshots and recordings come out black. A black cover also
 // hides it in the app switcher.
+// The window is only wrapped while the shield is on, and the field covers
+// the whole window so the app is drawn exactly where it was.
 enum ScreenShield {
   private static var field: UITextField?
+  private static var wrapped: (window: UIWindow, parent: CALayer, frame: CGRect)?
   private static var cover: UIView?
   private static var on = false
   private static var watching = false
@@ -149,30 +152,63 @@ enum ScreenShield {
   static func set(_ on: Bool) {
     DispatchQueue.main.async {
       self.on = on
-      guard let window = keyWindow() else { return }
-      if field == nil { wrap(window) }
-      field?.isSecureTextEntry = on
-      if !on { hideCover() }
+      if on {
+        wrap()
+      } else {
+        unwrap()
+        hideCover()
+      }
       watch()
     }
   }
 
-  // Once: puts the window's layer inside a (not yet secure) text field's.
-  private static func wrap(_ window: UIWindow) {
-    let field = UITextField()
+  // Puts the window's layer inside a secure text field's, the field the
+  // size of the window.
+  private static func wrap() {
+    guard field == nil, let window = keyWindow(),
+      let parent = window.layer.superlayer
+    else { return }
+    let frame = window.layer.frame
+    let field = UITextField(frame: window.bounds)
+    field.borderStyle = .none
+    field.backgroundColor = .clear
     field.isUserInteractionEnabled = false
-    field.translatesAutoresizingMaskIntoConstraints = false
+    field.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     window.addSubview(field)
-    field.centerXAnchor.constraint(equalTo: window.centerXAnchor).isActive = true
-    field.centerYAnchor.constraint(equalTo: window.centerYAnchor).isActive = true
-    window.layer.superlayer?.addSublayer(field.layer)
+    field.layoutIfNeeded()
     // The layer a secure field hides moved in iOS 17.
+    let canvas: CALayer?
     if #available(iOS 17.0, *) {
-      field.layer.sublayers?.last?.addSublayer(window.layer)
+      canvas = field.layer.sublayers?.last
     } else {
-      field.layer.sublayers?.first?.addSublayer(window.layer)
+      canvas = field.layer.sublayers?.first
     }
+    guard let canvas else {
+      field.removeFromSuperview()
+      return
+    }
+    parent.addSublayer(field.layer)
+    field.layer.frame = frame
+    canvas.frame = field.layer.bounds
+    canvas.addSublayer(window.layer)
+    window.layer.frame = canvas.bounds
+    field.isSecureTextEntry = true
     self.field = field
+    wrapped = (window, parent, frame)
+  }
+
+  // Puts the window's layer back where it was.
+  private static func unwrap() {
+    guard let field else { return }
+    if let wrapped {
+      wrapped.parent.insertSublayer(wrapped.window.layer, above: field.layer)
+      wrapped.window.layer.frame = wrapped.frame
+    }
+    field.isSecureTextEntry = false
+    field.layer.removeFromSuperlayer()
+    field.removeFromSuperview()
+    self.field = nil
+    wrapped = nil
   }
 
   private static func watch() {

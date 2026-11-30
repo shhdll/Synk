@@ -188,6 +188,8 @@ class _SurpriseMeViewState extends State<SurpriseMeView> {
   Future<void> _openFilter() async {
     final chosen = await showModalBottomSheet<SurpriseFilter>(
       context: context,
+      // Lets the sheet grow to fit its content on short screens.
+      isScrollControlled: true,
       backgroundColor: SynkColors.background,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -659,7 +661,8 @@ class _SurpriseFilterSheetState extends State<_SurpriseFilterSheet> {
     }
 
     return SafeArea(
-      child: Padding(
+      // Scrolls instead of overflowing on short screens or large text.
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
