@@ -1,7 +1,8 @@
-# Synk
+<h1 align="center"><img src="assets/synk_logo_transparent.png" alt="" width="48" align="center"/> Synk</h1>
 
 <p align="center">
-  <img src="assets/synk_readme_banner.png" alt="Synk Banner" width="100%"/>
+  <b>Find people who share your interests, and actually meet up.</b><br/>
+  Join an activity or start your own, chat with the group, then see them in person.
 </p>
 
 <p align="center">
@@ -12,46 +13,40 @@
   <img src="https://img.shields.io/badge/iOS-000000?style=for-the-badge&logo=apple&logoColor=white" alt="iOS"/>
 </p>
 
----
-
-Synk helps people in Riyadh find others who are into the same things, whether that's padel, board games or a jewelry workshop, and actually meet up. We built it for **SWE 444** @ KSU.
-
 <p align="center">
   <a href="https://synk.cc"><img src="assets/get_the_app_badge.svg" alt="Get the app at synk.cc" height="56"/></a>
 </p>
 
-<p align="center">Grab it for Android or iPhone at <a href="https://synk.cc"><b>synk.cc</b></a></p>
-
-## What You Can Do
-
-- **Find your thing:** padel tonight, a board game night this weekend, a pottery class next week. Top Picks shows what fits you
-- **See what's around you:** open the map and see what's happening near you in Riyadh
-- **Show up, or start your own:** join in one tap, or post your own plan and let people come to you
-- **Talk before you meet:** every activity gets a group chat, so you're not walking in as a stranger
-- **Make it stick:** add the people you liked and plan the next one together
-
-Works in Arabic and English. See everything in [docs/FEATURES.md](docs/FEATURES.md).
-
-## Screenshots
-
 <p align="center">
-  <img src="assets/screenshots/welcome.png" alt="Welcome" width="18%"/>
   <img src="assets/screenshots/interests.png" alt="Interests" width="18%"/>
   <img src="assets/screenshots/home.png" alt="Home" width="18%"/>
   <img src="assets/screenshots/map.png" alt="Map" width="18%"/>
   <img src="assets/screenshots/chat.png" alt="Chat" width="18%"/>
+  <img src="assets/screenshots/profile.png" alt="Profile" width="18%"/>
 </p>
+
+<p align="center">Made for SWE 444 at King Saud University.</p>
+
+## What You Can Do
+
+- **Find your thing:** Top Picks shows what fits you, and Surprise me picks one when you can't decide
+- **See what's around you:** open the map and see what's happening near you
+- **Show up, or start your own:** join in one tap, add it to your calendar and check in when you get there. Or post your own plan and let people come to you
+- **Talk before you meet:** every activity gets a group chat with photos, voice notes, stickers and polls, so you're not walking in as a stranger
+- **Make it stick:** add the people you liked, earn badges for showing up and plan the next one together
+
+Works in Arabic and English. See everything in [docs/FEATURES.md](docs/FEATURES.md).
 
 ## Built With
 
-| | |
-| :--- | :--- |
-| App | Flutter and Dart |
-| Backend | Supabase (Auth, Postgres, Storage, Edge Functions) |
-| Maps and places | Google Maps and Google Places |
-| Notifications | Firebase Cloud Messaging, ntfy, Telegram |
-| Weather | Open-Meteo |
-| Web pages and admin | HTML, CSS and JS on Vercel |
+- **App:** Flutter and Dart
+- **Backend:** Supabase (Auth, Postgres, Realtime, Storage, Edge Functions)
+- **Maps and places:** Google Maps and Google Places
+- **Push notifications:** Firebase Cloud Messaging
+- **Content checks:** OpenAI moderation
+- **Emails:** Resend
+- **Weather:** Open-Meteo
+- **Website and admin:** HTML, CSS and JS on Vercel
 
 ## Project Structure
 
@@ -104,7 +99,6 @@ Use the publishable key here. Never put a service-role key in the app.
 | `android/local.properties` | `MAPS_API_KEY` for Android | [Google Cloud](https://console.cloud.google.com/apis/credentials) |
 | `ios/Flutter/Secrets.xcconfig` | `MAPS_API_KEY` for iOS | [Google Cloud](https://console.cloud.google.com/apis/credentials) |
 | `android/app/google-services.json` | Firebase config for push notifications | [Firebase](https://console.firebase.google.com/) |
-| Supabase secret `OPENAI_API_KEY` | Checks activity text and photos before they're published | [OpenAI](https://platform.openai.com/api-keys), see [supabase/ACTIVITY_MODERATION.md](supabase/ACTIVITY_MODERATION.md) |
 
 ### 5. Run
 
@@ -127,6 +121,7 @@ Add `io.supabase.synk://reset-password` and `io.supabase.synk://login-callback` 
 | Secret | Used by |
 | :--- | :--- |
 | `GOOGLE_PLACES_API_KEY` | `places-proxy` |
+| `OPENAI_API_KEY` | `save-activity`, see [ACTIVITY_MODERATION.md](supabase/ACTIVITY_MODERATION.md) |
 | `FCM_SERVICE_ACCOUNT_JSON`, `PROMOTION_WEBHOOK_SECRET` | `notify-waitlist-promotion` |
 | `RESEND_API_KEY`, `SUPPORT_FROM_EMAIL`, `SUPPORT_INBOX_EMAIL`, `SUPPORT_REPLY_URL` | `submit-support`, `reply-support`, `request-admin` |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` | `telegram-webhook` |
@@ -140,7 +135,7 @@ flutter test      # unit and widget tests
 flutter analyze   # static analysis
 ```
 
-They cover things like sign-up checks, activity status, filters, search, Top Picks, the weekly streak, ratings and translations.
+They cover things like sign-up checks, activity status, filters, search, Top Picks, Surprise me, add to calendar, chat, removing participants, the weekly streak, ratings and translations.
 
 Activity moderation also has database and Edge Function tests; see [supabase/ACTIVITY_MODERATION.md](supabase/ACTIVITY_MODERATION.md#tests).
 
