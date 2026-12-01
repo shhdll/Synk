@@ -1,8 +1,8 @@
-<h1 align="center"><img src="assets/synk_logo_transparent.png" alt="" width="48" align="center"/> Synk</h1>
+<h1 align="center"><img src="assets/synk_logo_transparent.png" alt="" width="48" align="absmiddle"/> Synk</h1>
 
 <p align="center">
-  <b>Find people who share your interests, and actually meet up.</b><br/>
-  Join an activity or start your own, chat with the group, then see them in person.
+  <b>A mobile app for meeting new people through activities you both enjoy.</b><br/>
+  Pick your interests, find group activities near you or post your own, chat with the group, then meet in person.
 </p>
 
 <p align="center">
